@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>甲子園への道 ― 監督育成</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6ede6;--panel:#fbfcfa;--ink:#17251e;--mute:#586a60;--line:#c3cfc4;--acc:#3b2a7a;--on:#fff;--bar:#b5764a;--warn:#b23a3a;--hi:#e3ddf5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1b16;--panel:#13271f;--ink:#e8efe9;--mute:#9db0a5;--line:#28443a;--acc:#a99cf2;--on:#10102a;--bar:#d08b5b;--warn:#ff8a7a;--hi:#26234a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1b16;--panel:#13271f;--ink:#e8efe9;--mute:#9db0a5;--line:#28443a;--acc:#a99cf2;--on:#10102a;--bar:#d08b5b;--warn:#ff8a7a;--hi:#26234a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+h1{font:400 26px/1.2 "Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;margin:0;color:var(--acc)}
+.sb{display:flex;gap:14px;background:var(--acc);color:var(--on);padding:6px 14px;border-radius:6px;font-weight:700}
+.sb .warn{color:#ffd37a}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 6px}
+.note{color:var(--mute);margin:0 0 10px;font-size:13px}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:6px;padding:8px 10px;text-align:left}
+button small{display:block;color:var(--mute);font-size:12px}
+button:hover{background:var(--hi)}
+button:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+button.go{background:var(--acc);color:var(--on);text-align:center;font-weight:700;padding:10px 22px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+tr.p{cursor:pointer}tr.sel{background:var(--hi)}
+.m{position:relative;width:64px;height:16px;background:var(--line);border-radius:3px;overflow:hidden}
+.m i{position:absolute;inset:0 auto 0 0;background:var(--bar)}
+.m span{position:relative;padding-left:4px;font-size:12px;font-weight:700}
+.log{margin:0;padding-left:18px;color:var(--mute);font-size:13px}
+.sc td,.sc th{text-align:center;min-width:26px}.sc td:first-child,.sc th:first-child{text-align:left}
+.h{visibility:hidden}
+.big{font:400 22px "Dela Gothic One","Hiragino Sans",sans-serif;margin:8px 0}
+.win{color:var(--acc)}.lose{color:var(--warn)}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.cd{border:1px solid var(--line);border-radius:6px;padding:8px;font-size:13px}.cd small{color:var(--mute)}button:disabled{opacity:.45;cursor:default}</style></head>
+<body><div class="wrap">
+<header><h1>甲子園への道</h1><div class="sb" id="sb"></div></header>
+<div id="main"></div><div id="roster"></div>
+<div class="panel"><h2>ベンチノート</h2><ul class="log" id="log"></ul></div>
+</div>
+<script>
+const MON=['9月','10月','11月','12月','2月','4月','5月','6月'];
+const FAM=['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','山田','松本','井上','木村','林','清水','森','池田','橋本'];
+const GIV=['翔','大輝','蓮','陸','颯太','拓海','悠斗','健太','隼人','航','優','哲也','涼','大地','誠'];
+const POS=['投','捕','一','二','三','遊','左','中','右'];
+const PRE=['北陵','南海','東雲','西京','桜台','青葉','白鷺','大和','武蔵','鳳凰','朝日','緑ヶ丘'];
+const MENU=[['bat','打撃練習','ミート向上'],['pow','筋トレ','長打力向上'],['spd','走塁練習','走力向上'],['def','守備練習','守備向上'],['pit','投げ込み','エースの球威向上'],['game','練習試合','全体が少し成長・疲労+15'],['rest','休養','疲労-35']];
+const NAME={bat:'ミート',pow:'長打力',spd:'走力',def:'守備',pit:'球威'};
+let S;
+const BAT=['広角打法','プルヒッター','チャンス','初球','ハイボールヒッター','ローボールヒッター','適打〇','チャンスメーカー','バント〇','チャンス×','存在感','フルスイング','対左打者','対右打者','満塁男','代打〇','代打の神様','サヨナラ男'];
+const RUN=['走塁〇','盗塁〇','ヘッドスライディング'],FLD=['レーザービーム','守備職人'],PIT=['豪速球','安定感','奪三振','対ピンチ','ピンチ×','一発','存在感','ノビ','キレ','牽制〇','緩急'],CAT=['捕手〇','レーザービーム','盗塁阻止〇'],NEG=['チャンス×','ピンチ×','一発'];
+const TH={'低弾道':.01,'中弾道':.01,'高弾道':0,'ラインドライブ':.035,'パワーヒッター':.02,'アーチスト':.04},HRB={'低弾道':-.03,'中弾道':0,'高弾道':.02,'ラインドライブ':-.01,'パワーヒッター':.08,'アーチスト':.16};
+const CAP={'スカウト':2,'校内':3};
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=r(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const cl=v=>Math.min(99,v);
+const ovr=p=>p.bat*.35+p.pow*.25+p.spd*.15+p.def*.25;
+const bq=p=>(p.bat*.6+p.pow*.25+p.spd*.15)*(1-p.fat/400);
+const sum=a=>a.reduce((x,y)=>x+(y==='X'?0:y),0);
+function rtj(){const x=Math.random();return x<.33?'低弾道':x<.67?'中弾道':x<.87?'ラインドライブ':x<.96?'高弾道':x<.994?'パワーヒッター':'アーチスト'}
+function mk(star,pos,grade){
+  const b=()=>cl(26+star*3+r(-4,4)),P=pos==='投';
+  const pool=P?PIT:pos==='捕'?BAT.concat(RUN,CAT):BAT.concat(RUN,FLD);
+  const lat=shuf(pool.filter(x=>!NEG.includes(x)||Math.random()<.3)).slice(0,1+Math.floor(star/3));
+  return{n:FAM[r(0,FAM.length-1)]+GIV[r(0,GIV.length-1)],grade,pos,bp:pos,star,bat:b(),pow:b(),spd:b(),def:b(),pit:P?cl(b()+4):r(10,20),traj:rtj(),ab:[],lat,ex:0,fat:0,plan:'bat'};
+}
+function cands(){
+  const c=[],add=(k,n,f)=>{for(let i=0;i<n;i++)c.push({k,p:mk(f(),POS[r(0,8)],1)})};
+  add('スカウト',4,()=>Math.min(10,r(2,4)+Math.floor(S.wins/3)+(Math.random()<.15?r(1,3):0)));
+  add('校内',5,()=>Math.random()<.05?r(5,8):r(1,3));
+  add('入学希望',4,()=>Math.min(10,r(1,4)+Math.floor(S.wins/5)));
+  return c;
+}
+function newGame(){
+  S={year:1,turn:0,sel:0,phase:'scout',log:['監督就任。まずは新入部員を迎えよう。'],bw:-1,ri:0,B:[],res:null,wins:0,players:[],cnt:{'スカウト':0,'校内':0},lu:[],po:[]};
+  const sr=()=>{const x=Math.random();return x<.3?1:x<.6?2:x<.85?3:x<.95?4:5};
+  ['投','投','捕','捕','一','二','三','遊','左','中','右'].forEach(p=>S.players.push(mk(sr(),p,r(1,3))));
+  S.cands=cands();render();
+}
+function lg(t){S.log.unshift(t);S.log=S.log.slice(0,8)}
+function sync(){
+  const P=S.players;
+  S.lu=S.lu.filter(p=>P.includes(p)&&p.pos!=='投');S.po=S.po.filter(p=>P.includes(p)&&p.pos==='投');
+  P.filter(p=>p.pos==='投'&&!S.po.includes(p)).forEach(p=>S.po.push(p));
+  P.filter(p=>p.pos!=='投'&&!S.lu.includes(p)).sort((a,b)=>ovr(b)-ovr(a)).forEach(p=>{if(S.lu.length<9)S.lu.push(p)});
+}
+const ok=()=>S.lu.length>=9&&S.po.length>=1;
+function adm(i){
+  const c=S.cands[i],cap=CAP[c.k];
+  if(c.done||S.players.length>=20||(cap&&S.cnt[c.k]>=cap))return;
+  if(cap)S.cnt[c.k]++;
+  S.players.push(c.p);c.done=1;lg(c.p.n+'が入部（'+c.k+' ★'+c.p.star+'）');render();
+}
+function up(p,ev){
+  if(p.pos==='投')return;
+  const t=p.pow>=90&&!['パワーヒッター','アーチスト'].includes(p.traj)?'パワーヒッター':p.bat>=82&&['低弾道','中弾道','高弾道'].includes(p.traj)?'ラインドライブ':null;
+  if(t){p.traj=t;ev.push(p.n+'の弾道が「'+t+'」に')}
+}
+function setPlan(i,k){S.players[i].plan=k}
+function allPlan(k){S.players.forEach(p=>p.plan=k);roster()}
+function setPos(i,v){S.players[i].pos=v;roster()}
+function setLu(i,j){const q=S.players[j],k=S.lu.indexOf(q);if(k>=0)[S.lu[i],S.lu[k]]=[S.lu[k],S.lu[i]];else S.lu[i]=q;roster()}
+function mv(a,i,d){const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];roster()}
+function auto(){
+  const s=S.players.filter(p=>p.pos!=='投').sort((a,b)=>ovr(b)-ovr(a)).slice(0,9);
+  S.lu=[2,4,1,0,3,5,6,7,8].map(i=>s[i]).filter(Boolean);
+  S.po.sort((a,b)=>b.pit-a.pit);roster();
+}
+function train(){
+  const ev=[];
+  S.players.forEach(p=>{
+    const k=p.plan,m=p.fat>60?.5:1,g=(key,a,b)=>{p[key]=cl(p[key]+Math.round(r(a,b)*m*(.7+p.star*.06)))};
+    if(k==='rest'){p.fat=Math.max(0,p.fat-35);return}
+    if(k==='game'){['bat','pow','spd','def'].forEach(x=>{if(Math.random()<.5)g(x,1,2)});if(p.pos==='投')g('pit',1,2);p.fat=Math.min(100,p.fat+15)}
+    else{if(k==='pit'){if(p.pos==='投')g('pit',4,7)}else g(k,3,5);p.fat=Math.min(100,p.fat+12)}
+    p.ex+=r(1,3)+Math.floor(p.star/4)+(k==='game'?1:0);
+    if(p.lat.length&&p.ex>=8+6*p.ab.length){const a=p.lat.shift();p.ab.push(a);ev.push(p.n+'に「'+a+'」が開花')}
+    up(p,ev);
+  });
+  lg(MON[S.turn]+'の練習。'+ev.join('、'));S.turn++;
+  if(S.turn>=MON.length){S.phase='pre';S.ri=0;S.B=bracket();lg('夏の大会が始まる。')}
+  render();
+}
+function bracket(){
+  const a=[['地方大会 1回戦',30],['地方大会 2回戦',34],['地方大会 準決勝',39],['地方大会 決勝',44],['甲子園 1回戦',44],['甲子園 2回戦',49],['甲子園 準々決勝',54],['甲子園 準決勝',59],['甲子園 決勝',64]],u=shuf(PRE.slice());
+  return a.map(([lbl,L],i)=>({lbl,L,opp:u[i%u.length]+'学園'}));
+}
+function dfn(){
+  const lu=S.lu,c=a=>lu.filter(p=>p.ab.includes(a)).length;
+  return{lz:c('レーザービーム')*.08+c('盗塁阻止〇')*.08,dq:lu.reduce((s,p)=>s+p.def*(p.pos===p.bp?1:.85),0)/9+c('守備職人')*1.5+c('捕手〇')*1.5};
+}
+const pq=(p,D)=>(p.pit*.65+D.dq*.35)*(1-p.fat/400);
+function pa(bt,pt,s){
+  const d=bt.q-pt.q;let h=.22+d*.007,w=.07,k=.15-d*.003,hr=.06+(bt.pow-40)*.004+(HRB[bt.traj]||0);const u=[];
+  const on=(who,c,a,dh=0,dk=0,dhr=0,dw=0)=>{if(c&&who.ab.includes(a)){h+=dh;k+=dk;hr+=dhr;w+=dw;if(who===bt?(dh>0||dhr>0):(dh<0||dk>0))u.push(a)}};
+  on(bt,s.rs,'チャンス',.05);on(bt,s.rs,'チャンス×',-.05);on(bt,s.rs,'適打〇',.03);on(bt,s.on,'チャンスメーカー',.03);on(bt,s.full,'満塁男',.08,0,.03);on(bt,s.sayo,'サヨナラ男',.08,0,.04);
+  on(bt,s.late,'代打〇',.015);on(bt,s.late&&s.rs,'代打の神様',.05);
+  [['広角打法',.02],['ハイボールヒッター',.015],['ローボールヒッター',.015],['対左打者',.015],['対右打者',.015],['初球',.015],['存在感',.01]].forEach(([a,v])=>on(bt,1,a,v));
+  on(bt,1,'プルヒッター',0,0,.03);on(bt,1,'フルスイング',0,.03,.04);
+  on(pt,1,'豪速球',-.025,.03);on(pt,1,'奪三振',0,.06);on(pt,1,'安定感',0,0,0,-.02);on(pt,s.rs,'対ピンチ',-.05);on(pt,s.rs,'ピンチ×',.05);on(pt,1,'一発',0,0,.04);on(pt,1,'ノビ',-.02);on(pt,1,'キレ',-.02);on(pt,1,'緩急',0,.03);
+  h=Math.min(.5,Math.max(.05,h+(TH[bt.traj]||0)));k=Math.min(.4,Math.max(.05,k));
+  const x=Math.random();let o='OUT';
+  if(x<w)o='BB';else if(x<w+k)o='K';
+  else if(x<w+k+h){const y=Math.random(),q=Math.max(.02,Math.min(.4,hr));o=y<q?'HR':y<q+.2+(bt.traj==='ラインドライブ'?.06:0)?'2B':'1B'}
+  return{o,u};
+}
+function game(L){
+  const lu=S.lu,po=S.po,D=dfn(),my=[],op=[],hl=[],R0={ab:[],n:''},H={'HR':'本塁打','2B':'二塁打','1B':'安打'};
+  let pi=0,ip=0,ra=0,ix=0;
+  const half=(mine,inn)=>{
+    let o=0,run=0,b=[0,0,0];const cur=po[pi];
+    while(o<3){
+      const bp=mine?lu[ix%9]:null,me=mine?bp:R0,
+        bt=mine?{q:bq(bp),pow:bp.pow,traj:bp.traj,ab:bp.ab}:{q:L,pow:L,traj:'中弾道',ab:[]},
+        pt=mine?{q:L,ab:[]}:{q:pq(cur,D),ab:cur.ab};
+      if(mine&&b[0]&&!b[1]&&o<2&&b[0].ab.includes('盗塁〇')&&Math.random()<.3){
+        if(Math.random()<.78+(b[0].ab.includes('ヘッドスライディング')?.05:0)-D.lz){b[1]=b[0];b[0]=0;if(hl.length<9)hl.push(inn+'回 '+b[1].n+'が「盗塁〇」で二塁を陥れた')}else{b[0]=0;o++}
+        continue;
+      }
+      const s={rs:!!(b[1]||b[2]),on:!!(b[0]||b[1]||b[2]),full:!!(b[0]&&b[1]&&b[2]),late:inn>=7,sayo:mine&&inn>=9&&sum(my)+run<=sum(op)};
+      const{o:x,u}=pa(bt,pt,s);
+      if(mine)ix++;
+      if(x==='K'||x==='OUT'){
+        o++;
+        if(x==='OUT'&&o<3){if(b[0]&&Math.random()<.1){o++;b[0]=0}else if(b[2]&&Math.random()<.3){run++;b[2]=0}}
+        if(!mine&&s.rs&&u.length&&hl.length<9)hl.push(inn+'回 '+cur.n+'が「'+u[0]+'」でピンチを切り抜けた');
+      }else if(x==='BB'){if(b[0]){if(b[1]){if(b[2])run++;b[2]=b[1]}b[1]=b[0]}b[0]=me}
+      else{
+        const n=x==='HR'?4:x==='2B'?2:1,rn=t=>t.ab.includes('走塁〇')?.2:0;
+        if(n===4)run+=1+b.filter(Boolean).length,b=[0,0,0];
+        else{
+          const nb=[0,0,0];
+          for(let i=2;i>=0;i--){const q=b[i];if(!q)continue;let t=i+n;
+            if(n===1&&i===1&&Math.random()<.55+rn(q)-(mine?0:D.lz))t=3;
+            else if(n===1&&i===0&&Math.random()<.2+rn(q)/2-(mine?0:D.lz/2))t=2;
+            else if(n===2&&i===0&&Math.random()<.4+rn(q)-(mine?0:D.lz))t=3;
+            if(t>=3)run++;else{while(nb[t]&&t>0)t--;nb[t]=q}}
+          nb[n-1]=me;b=nb;
+        }
+        if(mine&&u.length&&hl.length<9)hl.push(inn+'回 '+bp.n+'が「'+u[0]+'」を発動！'+(s.rs?'チャンスで':'')+H[x]);
+      }
+    }
+    if(!mine){ra+=run;ip++;if(po[pi+1]&&(ra>=4||ip>=(pi?3:6))){hl.push(inn+'回 継投：'+po[pi].n+'→'+po[pi+1].n);pi++;ra=0;ip=0}}
+    return run;
+  };
+  for(let inn=1;inn<=12;inn++){
+    op.push(half(false,inn));
+    if(inn>=9&&sum(my)>sum(op)){my.push('X');break}
+    my.push(half(true,inn));
+    if(inn>=9&&sum(my)!==sum(op))break;
+  }
+  if(sum(my)===sum(op)){Math.random()<.5?my[my.length-1]++:op[op.length-1]++}
+  lu.forEach(p=>p.fat=Math.min(100,p.fat+6));po.slice(0,pi+1).forEach(p=>p.fat=Math.min(100,p.fat+20));
+  return{my,op,a:sum(my),b:sum(op),win:sum(my)>sum(op),hl};
+}
+function fight(){
+  if(!ok())return;
+  S.res=game(S.B[S.ri].L);S.phase='result';render();
+  const n=S.res.my.length;
+  for(let i=0;i<=n;i++)setTimeout(()=>{document.querySelectorAll('.c'+i).forEach(e=>e.classList.remove('h'));if(i===n)document.getElementById('after').classList.remove('h')},500+i*380);
+}
+function endYear(){
+  const g=S.players.filter(p=>p.grade>=3).length;
+  S.players=S.players.filter(p=>p.grade<3);S.players.forEach(p=>{p.grade++;p.fat=0});
+  lg('3年生'+g+'人が卒業。'+(S.year+1)+'年目の新入部員を迎えよう。');
+  S.year++;S.turn=0;S.phase='scout';S.cands=cands();S.cnt={'スカウト':0,'校内':0};
+}
+function next(){
+  const b=S.B[S.ri];
+  S.players.forEach(p=>p.fat=Math.max(0,p.fat-5));
+  if(S.res.win){
+    S.wins++;S.bw=Math.max(S.bw,S.ri);S.ri++;
+    if(S.ri>=S.B.length){S.phase='champ';lg('全国制覇！')}
+    else{if(S.ri===4)lg('地方大会を制し、甲子園出場が決定！');S.phase='pre'}
+  }else{lg(b.lbl+'で敗退。');endYear()}
+  render();
+}
+function roster(){
+  sync();
+  const P=S.players,hit=P.map((p,j)=>p.pos==='投'?'':`<option value="${j}">${p.n}(${p.pos})</option>`).join('');
+  const sel=(p,j)=>hit.replace(`value="${j}"`,`value="${j}" selected`);
+  document.getElementById('roster').innerHTML=`<section class="panel"><h2>オーダー</h2><p><button onclick="auto()">おまかせ編成</button> <small class="note">投手は上から先発、継投の順です。投手は打順に入りません（指名打者制）。</small></p><div class="tw"><table><tr><th>打順</th><th>選手</th><th>ミート</th><th>長打</th><th>走力</th><th></th></tr>${S.lu.map((p,i)=>`<tr><td>${i+1}番</td><td><select onchange="setLu(${i},+this.value)">${sel(p,P.indexOf(p))}</select></td><td>${p.bat}</td><td>${p.pow}</td><td>${p.spd}</td><td><button onclick="mv(S.lu,${i},-1)">↑</button><button onclick="mv(S.lu,${i},1)">↓</button></td></tr>`).join('')}</table><table><tr><th>登板</th><th>投手</th><th>球威</th><th>疲労</th><th></th></tr>${S.po.map((p,i)=>`<tr><td>${i?'継投'+i:'先発'}</td><td>${p.n}</td><td>${p.pit}</td><td>${p.fat}</td><td><button onclick="mv(S.po,${i},-1)">↑</button><button onclick="mv(S.po,${i},1)">↓</button></td></tr>`).join('')}</table></div></section><section class="panel"><h2>部員 ${P.length}/20</h2><div class="tw"><table><tr><th>学年</th><th>名前</th><th>守</th><th>星</th><th>ミート</th><th>長打</th><th>走力</th><th>守備</th><th>球威</th><th>弾道</th><th>疲労</th><th>練習</th><th>能力</th></tr>${P.map((p,i)=>`<tr><td>${p.grade}</td><td>${p.n}</td><td><select onchange="setPos(${i},this.value)">${POS.map(q=>`<option ${q===p.pos?'selected':''}>${q}</option>`).join('')}</select></td><td>★${p.star}</td><td>${p.bat}</td><td>${p.pow}</td><td>${p.spd}</td><td>${p.def}</td><td>${p.pos==='投'?p.pit:'－'}</td><td>${p.pos==='投'?'－':p.traj}</td><td>${p.fat}</td><td><select onchange="setPlan(${i},this.value)">${MENU.map(m=>`<option value="${m[0]}" ${m[0]===p.plan?'selected':''}>${m[1]}</option>`).join('')}</select></td><td>${p.ab.join('・')}${'？'.repeat(p.lat.length)}</td></tr>`).join('')}</table></div></section>`;
+}
+function render(){
+  sync();
+  const af=Math.round(S.players.reduce((s,p)=>s+p.fat,0)/S.players.length);
+  document.getElementById('sb').innerHTML=`<span>${S.year}年目</span><span>${S.phase==='train'?MON[S.turn]:S.phase==='scout'?'入部':'夏'}</span><span>平均疲労 ${af}</span><span>部員 ${S.players.length}</span>`;
+  const M=document.getElementById('main'),b=S.B[S.ri],n=S.players.length,go=ok();let h='';
+  if(S.phase==='scout'){
+    h=`<section class="panel"><h2>${S.year}年目 新入部員</h2><p class="note">スカウトは年に2人まで（${S.cnt['スカウト']}/2）、校内の生徒は3人まで（${S.cnt['校内']}/3）。入学希望者は枠の制限なく受け入れられます。勝つほど良い選手が集まります（通算${S.wins}勝）。部員は最大20人です。</p><div class="cg">${S.cands.map((c,i)=>{const p=c.p,cap=CAP[c.k];return`<div class="cd"><small>${c.k}</small><br><b>${p.n}</b> ${p.pos} ★${p.star}<br>ミ${p.bat} 長${p.pow} 走${p.spd} 守${p.def}${p.pos==='投'?' 球'+p.pit:''}<br>${p.pos==='投'?'':p.traj+'　'}素質${'？'.repeat(p.lat.length)}<br><button ${c.done||n>=20||(cap&&S.cnt[c.k]>=cap)?'disabled':''} onclick="adm(${i})">${c.done?'入部済み':'入部させる'}</button></div>`}).join('')}</div><p><button class="go" ${go?'':'disabled'} onclick="S.phase='train';render()">練習を始める</button>${go?'':'　野手9人と投手1人以上が必要です'}</p></section>`;
+  }else if(S.phase==='train'){
+    h=`<section class="panel"><h2>${MON[S.turn]}の練習</h2><p class="note">下の部員表で一人ずつ練習メニューとポジションを選べます。疲労が60を超えるとその選手の成長は半減します。</p><div class="menu">${MENU.map(([k,l])=>`<button onclick="allPlan('${k}')">全員 ${l}</button>`).join('')}</div><p><button class="go" onclick="train()">練習を実行</button></p></section>`;
+  }else if(S.phase==='pre'){
+    const D=dfn(),off=S.lu.reduce((s,p)=>s+bq(p),0)/9,def=S.po[0]?pq(S.po[0],D):0,st=Math.max(1,Math.round((b.L-25)/8));
+    h=`<section class="panel"><h2>${b.lbl}</h2><p>対戦相手：${b.opp}　強さ ${'★'.repeat(st)}${'☆'.repeat(5-st)}</p><p class="note">目安　打撃 ${off|0}／投手力 ${def|0}　相手 ${b.L}。下のオーダーを確認してから試合開始。</p><button class="go" ${go?'':'disabled'} onclick="fight()">試合開始</button></section>`;
+  }else if(S.phase==='result'){
+    const x=S.res,k=x.my.length,hd=['',...x.my.map((_,i)=>i+1),'計'];
+    const row=(nm,a,t)=>`<tr><td>${nm}</td>${a.map((v,i)=>`<td class="h c${i}">${v}</td>`).join('')}<td class="h c${k}"><b>${t}</b></td></tr>`;
+    h=`<section class="panel"><h2>${b.lbl}　vs ${b.opp}</h2><div class="tw"><table class="sc"><tr>${hd.map(v=>`<th>${v}</th>`).join('')}</tr>${row('自校',x.my,x.a)}${row(b.opp,x.op,x.b)}</table></div><div id="after" class="h"><p class="big ${x.win?'win':'lose'}">${x.win?'勝利！ ':'敗戦… '}${x.a}－${x.b}</p><ul class="log">${x.hl.map(t=>`<li>${t}</li>`).join('')}</ul><p><button class="go" onclick="next()">${x.win?(S.ri+1>=S.B.length?'優勝の瞬間へ':'次の試合へ'):'試合後ミーティング'}</button></p></div></section>`;
+  }else{
+    h=`<section class="panel"><p class="big win">全国制覇！ 甲子園優勝！</p><p>${S.year}年目の夏、紫紺の大旗を手にした。名監督の誕生だ。</p><button class="go" onclick="endYear();render()">来年も続ける</button> <button onclick="newGame()">最初からやり直す</button></section>`;
+  }
+  M.innerHTML=h;
+  if(S.phase!=='result')roster();else document.getElementById('roster').innerHTML='';
+  document.getElementById('log').innerHTML=S.log.map(t=>`<li>${t}</li>`).join('');
+}
+newGame();
+</script></body></html>
